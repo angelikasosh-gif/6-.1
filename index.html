@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>model-viewer: анимация и post-processing</title>
+
+  <script async src="https://ga.jspm.io/npm:es-module-shims@1.7.1/dist/es-module-shims.js"></script>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@^0.183.0/build/three.module.min.js"
+    }
+  }
+  </script>
+
+  <script type="module"
+    src="https://cdn.jsdelivr.net/npm/@google/model-viewer/dist/model-viewer-module.min.js"></script>
+
+  <script type="module"
+    src="https://cdn.jsdelivr.net/npm/@google/model-viewer-effects/dist/model-viewer-effects.min.js"></script>
+
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #f4f6fa; color: #222; }
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1.2rem; margin-top: 32px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+    .card { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    model-viewer { width: 100%; height: 360px; background: #eef1f6; border-radius: 8px; }
+    .controls { margin-top: 8px; font-size: .9rem; }
+    .controls label { display: inline-flex; align-items: center; margin-right: 12px; }
+    .hint { color: #666; font-size: .85rem; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+<h1>Анимация и Post-Processing в &lt;model-viewer&gt;</h1>
+<p>Модель: <code>animal_cat.glb</code>. Клипы: <b>idle</b> и <b>walk</b> (замените на реальные имена, если отличаются).</p>
+
+<div class="grid">
+
+  <!-- 1. АВТОЗАПУСК -->
+  <div class="card">
+    <h2>1. Автозапуск (autoplay)</h2>
+    <model-viewer
+      id="autoplay-viewer"
+      src="animal_cat.glb"
+      alt="Кот с автозапуском анимации"
+      camera-controls
+      touch-action="pan-y"
+      autoplay
+      animation-name="idle"
+      shadow-intensity="1"
+      exposure="1">
+    </model-viewer>
+    <p class="hint">Атрибут <code>autoplay</code> запускает клип сразу, <code>animation-name="idle"</code> выбирает анимацию.</p>
+  </div>
+
+  <!-- 2. CROSSFADE -->
+  <div class="card">
+    <h2>2. Автоматический переход (crossfade)</h2>
+    <model-viewer
+      id="crossfade-viewer"
+      src="animal_cat.glb"
+      alt="Кот с переключением анимаций"
+      camera-controls
+      touch-action="pan-y"
+      autoplay
+      animation-name="idle"
+      animation-crossfade-duration="500"
+      shadow-intensity="1">
+    </model-viewer>
+    <p class="hint">Каждые 1.5 с <code>animationName</code> переключается между <b>idle</b> и <b>walk</b>.</p>
+  </div>
+
+  <!-- 3. POST-PROCESSING -->
+  <div class="card">
+    <h2>3. Post-Processing (combining effects)</h2>
+    <model-viewer
+      id="effects-viewer"
+      src="animal_cat.glb"
+      alt="Кот с пост-обработкой"
+      camera-controls
+      touch-action="pan-y"
+      autoplay
+      animation-name="idle"
+      shadow-intensity="1">
+      <effect-composer render-mode="quality" msaa="8">
+        <outline-effect color="blue" blend-mode="skip"></outline-effect>
+        <ssao-effect blend-mode="skip"></ssao-effect>
+        <glitch-effect blend-mode="skip"></glitch-effect>
+        <bloom-effect blend-mode="skip"></bloom-effect>
+        <pixelate-effect granularity="5" blend-mode="skip"></pixelate-effect>
+        <color-grade-effect blend-mode="default"></color-grade-effect>
+      </effect-composer>
+    </model-viewer>
+
+    <div class="controls">
+      <label><input type="checkbox" id="chk-outline"> Outline</label>
+      <label><input type="checkbox" id="chk-ssao"> SSAO</label>
+      <label><input type="checkbox" id="chk-glitch"> Glitch</label>
+      <label><input type="checkbox" id="chk-bloom"> Bloom</label>
+      <label><input type="checkbox" id="chk-pixelate"> Pixelate</label>
+      <label><input type="checkbox" id="chk-colorgrade" checked> Color Grade</label>
+    </div>
+    <p class="hint">Эффекты включаются/выключаются через <co
+
+
+de>blend-mode="default|skip"</code>.</p>
+  </div>
+
+</div>
+
+<script type="module">
+  // Crossfade — замените 'idle' и 'walk' на реальные имена клипов вашего кота
+  const crossfadeViewer = document.querySelector('#crossfade-viewer');
+  setInterval(() => {
+    crossfadeViewer.animationName =
+      crossfadeViewer.animationName === 'idle' ? 'walk' : 'idle';
+  }, 1500);
+
+  // Post-Processing переключатели
+  const effectsViewer = document.querySelector('#effects-viewer');
+  const composer = effectsViewer.querySelector('effect-composer');
+  const effectEls = composer.children;
+
+  const mapping = [
+    { checkbox: '#chk-outline',    effect: effectEls[0] },
+    { checkbox: '#chk-ssao',       effect: effectEls[1] },
+    { checkbox: '#chk-glitch',     effect: effectEls[2] },
+    { checkbox: '#chk-bloom',      effect: effectEls[3] },
+    { checkbox: '#chk-pixelate',   effect: effectEls[4] },
+    { checkbox: '#chk-colorgrade', effect: effectEls[5] },
+  ];
+
+  mapping.forEach(({ checkbox, effect }) => {
+    document.querySelector(checkbox).addEventListener('change', (e) => {
+      effect.blendMode = e.target.checked ? 'default' : 'skip';
+    });
+  });
+</script>
+
+</body>
+</html>
